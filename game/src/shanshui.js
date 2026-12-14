@@ -17,4 +17,3 @@ export function scholarBoat(x,y) {
   line('M-33 -2L37 -3','#b6753c',1.8);
   c.restore();
 }
-
