@@ -12,7 +12,10 @@ const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const read=path=>readFileSync(join(root,path));
 assert.equal(hash(read('vendor/makefun-game.ts')),
   'dc67187521b24025ff952f8c231485a6eb92d6d71d29edd2a08154ffb4376129');
-assert.match(read('LICENSE').toString(),/SPDX-License-Identifier: MIT/);
+// 兼容纯文本 MIT 和带 SPDX 标签的旧版，逐字核对许可正文。
+const license=read('LICENSE').toString().replace(/\r\n/g,'\n')
+  .replace(/^SPDX-License-Identifier: MIT\n/,'').trim();
+assert.equal(hash(license),'0306a7be9f3525b4ac76a13fd148ff1f521834d05fe095557480b1e5589e8850');
 
 function filesIn(dir,prefix='') {
   const result=[];
