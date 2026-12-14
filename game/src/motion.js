@@ -19,7 +19,7 @@ export function moveAngler(s,dt,reading) {
 	ease('lift',wind+strike+pull+recoil+(won?0.61+jump*0.66:0),hook||lost?29:17);
 	ease('reach',cast?Math.sin(Math.PI*Math.min(1,a/0.5))**0.7:phase==='bite'?0.38:0,19);
 	ease('back',p.lift-p.reach,10);
-	ease('bend',hook||fight?0.48+0.26*s.jump+0.19*s.tension:0,19);
+	ease('bend',hook||fight?0.48+0.26*s.jump+0.19*s.tension:won?0.34:0,19);
 	p.face=won?1:lost&&a>0.11?2:hook||fight||wind>0.65?3:0;
 }
 

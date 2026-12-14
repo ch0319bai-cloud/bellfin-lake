@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { leaves, emptyBook, drawEdition, imprint, restoreBook, variants, formCount, ranks } from '../game/src/collection.js';
-import { newDay, press, release, advance, buy, species, season, DAY, minutes, precision, showTreasure, steer, parryOpen, fishWeights, awardMilestones } from '../game/src/fishing.js';
+import { newDay, press, release, advance, buy, species, season, DAY, minutes, precision, showTreasure, steer, parryOpen, fishWeights, awardMilestones, castGuide, castY, shoals, rods, zone, sweet } from '../game/src/fishing.js';
 import { openSetup,selectGear,confirmSetup,redraw,takeCard,leaveTrial,finishTrial,FEE,PURSE,gate,cards,betweenCasts } from '../game/src/trial.js';
 import { lakes, experience, level, travel, steps, xpFor, carry, returnHome } from '../game/src/journey.js';
 import { scores, measure, song } from '../game/src/score.js';
@@ -9,6 +9,90 @@ import { trophies } from '../game/src/lodge.js';
 import { stance } from '../game/src/motion.js';
 
 const dt=1/120;
+test('蓄力绿区、落点与实际判定一致，聚水拓宽窗口，换竿改变所需力度',()=>{
+  const s=newDay();
+  for(const [i,p] of shoals.entries()){
+    s.aim=p.x;
+    s.angle=p.y-576+(p.x-420)*0.23;
+    let previous=1;
+    for(const [rod,r] of rods.entries()){
+      if(r.reach<p.x)continue;
+      s.rod=rod;
+      const g=castGuide(s);
+      assert.ok(g.shoal&&g.target<previous&&g.target>=g.lo&&g.target<=g.hi);
+      previous=g.target;
+      for(let k=0;k<=400;k++){
+        const x=420+(r.reach-420)*k/400;
+        assert.equal(k/400>=g.lo&&k/400<=g.hi,zone(x)===i&&precision(s,x,castY(s,x)));
+      }
+      s.trial={picks:['net'],score:0};
+      const wide=castGuide(s);
+      assert.ok(wide.hi-wide.lo>g.hi-g.lo);
+      s.trial=null;
+    }
+  }
+  s.aim=523;s.angle=-146;
+  assert.equal(castGuide(s).shoal,false);
+});
+test('新手教程即使瞄在鱼群边缘，力度也停在可命中的绿区内',()=>{
+  const s=Object.assign(newDay(),{lesson:true,aim:636,angle:-16});
+  press(s);
+  frames(s,240);
+  const {lo,hi,target}=s.castMark;
+  assert.ok(target<lo&&s.power>=lo&&s.power<=hi);
+  release(s);
+  assert.equal(s.precise,true);
+});
+test('蓄力时显示鱼群统计概率，鱼种保持未知，释放后保留这一竿的标记',()=>{
+  const s=newDay(),g=castGuide(s);
+  s.rod=2;
+  s.bait=2;
+  const boosted=castGuide(s);
+  assert.ok(boosted.odds>g.odds);
+  press(s);
+  s.power=boosted.target;
+  release(s);
+  assert.equal(s.precise,true);
+  until(s,'bite');
+  const weights=fishWeights(s);
+  const sum=weights.reduce((a,b)=>a+b,0);
+  const large=weights.reduce((t,w,i)=>t+(species[i].power>=2?w:0),0);
+  assert.equal(boosted.odds,Math.round(100*large/sum));
+  assert.deepEqual(s.castMark,boosted);
+  assert.equal(s.fish,null);
+  assert.equal('id' in s.castMark,false);
+});
+test('化浪按带竿瞬间的张力给进度，普通化浪和金心化浪不可重复领取',()=>{
+  for(const [delta,gain] of [[0,0.23],[sweet+0.01,0.15]]){
+    const s=newDay();
+    targetCast(s,2);
+    strike(s);
+    for(let i=0;i<130&&!parryOpen(s);i++)advance(s,dt);
+    assert.ok(parryOpen(s));
+    s.tension=s.center+delta;
+    const start=s.landing,dir=s.tug.direction;
+    steer(s,dir);
+    steer(s,dir);
+    assert.equal(s.tug.blocks,1);
+    assert.equal(s.tug.clean,delta===0);
+    assert.equal(s.tension,s.center);
+    assert.ok(Math.abs(s.landing-start-gain)<1e-9);
+  }
+});
+test('深潭负半周期仍有回流，晴川无回流，莲湾的推力持续更久',()=>{
+  const s=newDay();
+  targetCast(s,2);
+  strike(s);
+  const pull=(spot,cycle)=>{
+    s.spot=spot;
+    s.tug.offset=cycle-(s.age+dt)*(2.5+s.tug.strength*0.37);
+    advance(s,dt);
+    return s.pull;
+  };
+  assert.equal(pull(1,-Math.PI/2),0);
+  assert.ok(pull(2,-Math.PI/2)>0.6);
+  assert.ok(pull(0,0.45)>pull(1,0.45));
+});
 function frames(s,n) {
   for(let i=0;i<n;i++)advance(s,dt,()=>0.45);
 }

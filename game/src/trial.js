@@ -30,7 +30,7 @@ export const cards=[
 	['gold',1,'流光','Sundial','完美扬竿区两侧各加 10%','Perfect arc grows both ways.'],
 	['head',1,'破浪','Wave Rider','精准落点起钓进度增加 28%','On target, start 28% closer.'],
 	['calm',1,'止澜','Quiet Tide','冲刺拉力再减 60%','Surge force falls by 60%.'],
-	['giant',2,'引龙','Dragon Call','大鱼与巨物的出现权重翻倍','Double big fish weights.'],
+	['giant',2,'引龙','Dragon Call','大鱼与巨物的出现权重翻倍','Double big fish spawn weight.'],
 	['pearl',2,'流霞','Pearl Dust','鎏金与流彩出现概率翻倍','Double rare form odds.'],
 	['atlas',2,'寻踪','Wayfinder','未收藏鱼种出现权重 ×4','Unseen species weight ×4.'],
 	['shoal',2,'点水','Ripple','命中鱼群并入篓多得 1 印','On-target catch grants +1 seal.'],

@@ -7,7 +7,7 @@ const port = Number(process.argv[2] ?? 8080);
 createServer(async (req, res) => {
   const path = req.url?.split('?')[0] || '/';
   const file = path === '/' ? '/index.html' : path;
-  if (file !== '/index.html' && !/^\/(landscapes|panda|fish|spirit|bank|flora|lodge|ink)\.webp$/.test(file) && !/^\/src\/[a-z-]+\.js$/.test(file)) {
+  if (file !== '/index.html' && !/^\/(landscapes|panda|fish|school|spirit|bank|flora|lodge|ink)\.webp$/.test(file) && !/^\/src\/[a-z-]+\.js$/.test(file)) {
     return res.writeHead(404).end();
   }
   try {

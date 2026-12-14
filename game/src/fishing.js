@@ -113,15 +113,35 @@ export function buy(s, slot) {
 	s.sounds.push('buy');
 }
 
-export function fishWeights(s) {
-	const big=baits[s.bait].luck*(s.precise?1.7:0.7)*(s.rod===2?1.6:1)
+export function fishWeights(s,spot=s.spot,precise=s.precise) {
+	const big=baits[s.bait].luck*(precise?1.7:0.7)*(s.rod===2?1.6:1)
 		*(has(s,'giant')?2:1)*(boss(s)?2:1);
 	return species.map((f,i)=>{
-		if(!f.water[s.spot]||!lakes[s.area].fish.includes(i))return 0;
-		const habitat=0.48+0.085*f.water[s.spot]+0.064*f.sun[season(s)];
+		if(!f.water[spot]||!lakes[s.area].fish.includes(i))return 0;
+		const habitat=0.48+0.085*f.water[spot]+0.064*f.sun[season(s)];
 		return [45,25,9,3][ranks[i]]*habitat*
 			(high(f)?big:1)*(has(s,'atlas')&&!s.book[i].longest?4:1);
 	});
+}
+// 蓄力表按实际落水判定采样，同一竿的落点、装备和试炼卡都参与预测，不提前抽鱼。
+export function castGuide(s) {
+	const range=rods[s.rod].reach-420,spot=zone(s.aim);
+	let lo=1,hi=0;
+	for(let j=0;j<=400;j++){
+		const x=420+range*j/400;
+		if(zone(x)!==spot||!precision(s,x,castY(s,x)))continue;
+		lo=Math.min(lo,j/400);
+		hi=j/400;
+	}
+	const target=clamp((s.aim-420)/range,0,1);
+	const shoal=hi>lo;
+	if(!shoal){
+		lo=Math.max(0,target-0.035);
+		hi=Math.min(1,target+0.035);
+	}
+	const weights=fishWeights(s,spot,shoal);
+	const big=weights.reduce((n,w,i)=>n+(high(species[i])?w:0),0);
+	return {lo,hi,shoal,target,odds:Math.round(100*big/weights.reduce((a,b)=>a+b,0))};
 }
 // 暗抽结果只用于计算难度。界面只能获取鱼影、拉力和浪向，入篓时才把结果交给日志。
 const hooked=new WeakMap();
@@ -175,6 +195,7 @@ export function press(s) {
 		case 'ready':
 			s.escaped=false;
 			s.power = 0;
+			s.castMark=castGuide(s);
 			s.flashTime = 0;
 			enter(s, 'charge', 'tap');
 			break;
@@ -229,6 +250,7 @@ export function release(s) {
 		const x = castX(s), y = castY(s,x);
 		s.spot = zone(x);
 		s.precise = precision(s,x,y);
+		s.castMark=castGuide(s);
 		s.float = {x,y,base:y,v:0};
 		s.origin={pose:s.pose&&{...s.pose},time:s.time};
 		enter(s,'cast','cast');
@@ -275,6 +297,7 @@ export function showTreasure(s) {
 }
 
 // 鱼起浪先给方向预告，再开放反向带竿。方向是玩家应该向哪边带竿。
+export const sweet=0.05;
 export function parryOpen(s) {
 	return s.phase==='fight'&&s.tug?.direction&&s.tug.clock>=0.35&&s.tug.clock<0.35+s.tug.span;
 }
@@ -288,11 +311,12 @@ function settleWave(s,hit) {
 	u.direction=0;
 	u.clock=-0.84;
 	u.note=hit?1:-1;
+	u.clean=hit&&Math.abs(s.tension-s.center)<=sweet;
 	if(hit) {
 		u.blocks++;
 		s.risk=0;
 		s.tension=s.center;
-		s.landing=Math.min(0.99,s.landing+0.15);
+		s.landing=Math.min(0.99,s.landing+(u.clean?0.23:0.15));
 		s.sounds.push('parry');
 	} else {
 		if(s.lesson){
@@ -322,7 +346,10 @@ function fight(s, dt,random) {
 	if(!s.tug)return;
 	const {strength,offset}=s.tug;
 	const cycle = s.age * (2.5 + strength*0.37) + offset;
-	s.pull = Math.pow(Math.max(0,Math.sin(cycle)),3);
+	// 莲湾长涌，晴川急浪，深潭每轮有第二股回流。
+	const wave=Math.sin(cycle);
+	s.pull = Math.max(0,wave)**(s.spot===0?2:3);
+	if(s.spot===2&&wave<0)s.pull=0.66*wave**6;
 	s.center = 0.5 + 0.09*Math.sin(cycle*0.64) - s.pull*0.055;
 	const shock=(s.line===1?0.5:1)*(has(s,'calm')?0.4:1);
 	const velocity = (s.down ? 0.40 : -0.335) + s.pull*(0.19+strength*0.077)*shock - 0.023*strength;
@@ -395,7 +422,8 @@ export function advance(s,dt,random = Math.random) {
 		case 'charge':
 			s.power = (1-Math.cos(s.age*2.55))/2;
 			if(s.lesson) {
-				const target=(s.aim-420)/(rods[s.rod].reach-420);
+				const {lo,hi,target:aim}=s.castMark;
+				const target=clamp(aim,lo,hi);
 				if(s.power>=target){s.power=target;s.age=Math.acos(1-2*target)/2.55;}
 			}
 			break;

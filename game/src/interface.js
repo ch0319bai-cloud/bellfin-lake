@@ -2,7 +2,7 @@ import { c, grad, path, line, oval, place, box, label, star, TAU } from './paint
 import { drawFish } from './fish.js';
 import { leaves, editions, ranks, variants, formCount, titles } from './collection.js';
 import { inscription, seal, fishPrint, poemLine } from './rubbing.js';
-import { species, rods, baits, shoals, season, minutes, clockLabel, DAY, clamp, perfectWidth, milestones, parryOpen } from './fishing.js';
+import { species, rods, baits, shoals, season, minutes, clockLabel, DAY, clamp, perfectWidth, milestones, parryOpen, sweet } from './fishing.js';
 import { lakes, level, steps, shopLv } from './journey.js';
 import { welcome, coaching, ranksPage } from './academy.js';
 import { backdrop } from './lake.js';
@@ -146,17 +146,19 @@ function topBar(s) {
 	}
 }
 function tackle(s) {
-	plate(24,638,246,138);
-	icon('rod',55,665,0.8);
-	label(s.chinese?rods[s.rod].zh:rods[s.rod].name+' rod',84,666,17,milk);
-	line('M42 686H250 M42 728H250','#487078');
-	icon('bait',55,706,0.8);
-	label(s.chinese?baits[s.bait].zh:baits[s.bait].name,84,707,17,milk);
-	oval(55,749,10,10,null,gold,2);oval(55,749,6,6,null,milk,2);
-	line('M45 749Q37 743 41 738',milk,2);
-	label(equipment[2][s.line][s.chinese?0:1]+(s.chinese?'':' line'),84,749,17,milk);
-	label(s.trial?'T':'G',242,748,16,gold,'right');
-	hit(s.trial?'trial':s.phase==='ready'?'gear':'shop',24,638,246,138);
+	plate(24,591,267,185);
+	icon('rod',55,625,0.84);
+	icon('bait',55,683,0.84);
+	oval(55,741,10,10,null,gold,2);oval(55,741,6,6,null,milk,2);
+	line('M45 741Q37 735 41 730',milk,2);
+	line('M41 654H273 M41 712H273','#487078');
+	[s.rod,s.bait,s.line].forEach((id,i)=>{
+		const e=equipment[i][id],y=614+i*58;
+		label(s.chinese?e[0]:e[1]+[' rod','',' line'][i],82,y,18,milk);
+		label(e[s.chinese?2:3],82,y+22,15,mint);
+	});
+	if(s.phase==='ready')label(s.trial?'T':'G',267,614,16,gold,'right');
+	hit(s.trial?'trial':s.phase==='ready'?'gear':'shop',24,591,267,185);
 }
 
 function dayBook(s) {
@@ -177,17 +179,18 @@ function dayBook(s) {
 		coin(1192,y,8);
 		label(f.value,1236,y+1,17,ink,'right');
 	});
-	label(caught(s),974,751,19,ink);
+	label(caught(s),974,751,21,ink);
 	coin(1166,750,10);
-	label(s.total,1236,752,22,ink,'right');
+	label(s.total,1236,752,24,ink,'right');
 	hit('journal',952,591,304,185);
 }
-function meter(x,y,w,h,lo,hi,p) {
+function meter(x,y,w,h,lo,hi,p,core=0) {
 	box(x-3,y-3,w+6,h+6,h/2+3,'#061a2b');
 	box(x,y,w,h,h/2,'#d9553a');
 	box(x+w*0.09,y,w*0.82,h,3,'#ffbf53');
 	box(x+w*lo,y,w*(hi-lo),h,3,'#35d58c');
 	box(x+w*lo,y,w*(hi-lo),h,3,null,'#b5ffbf',2);
+	if(core)box(x+w*((lo+hi)/2-core),y,w*core*2,h,3,'#ffda57',ink,1.7);
 	for(let i=1;i<20;i++) box(x+i*w/20,y+h-5,1.4,5,0,'#11344580');
 	box(x+w*p-4,y-5,8,h+10,3,'#fffde5',ink,2);
 	place(x+w*p,y-6);
@@ -200,6 +203,7 @@ function controlDeck(s) {
 		const u=s.tug,z=s.chinese,open=parryOpen(s);
 		if(u.direction||u.note&&u.clock<0) {
 			const left=u.direction<0;
+			place(346,-5);
 			plate(409,117,462,90);
 			if(u.direction){
 				const cue=left?(z?'←  向左带竿':'←  Pull left'):(z?'向右带竿  →':'Pull right  →');
@@ -209,22 +213,23 @@ function controlDeck(s) {
 				box(430,189,420*(open?1-(u.clock-0.35)/u.span:u.clock/0.35),6,3,open?mint:gold);
 			} else {
 				const good=u.note===1;
-				label(good?(z?'化浪成功  +15%':'Countered  +15%'):(z?'逆浪失手  −10%':'Missed  −10%'),640,145,24,good?mint:red,'center');
+				label(u.clean?(z?'金心化浪  +23%':'Bullseye!  +23%'):good?(z?'化浪成功  +15%':'Countered  +15%'):(z?'逆浪失手  −10%':'Missed  −10%'),640,145,24,good?mint:red,'center');
 				label(u.required?(z?'化浪 ':'Counters ')+u.blocks+' / '+u.required+'    ·    '+(z?'失误 ':'Misses ')+u.misses+' / 3':(z?'继续稳住张力':'Keep the line steady'),640,177,17,milk,'center');
 			}
+			c.restore();
 		}
 		plate(310,625,604,151);
 		title('Line tension',335,652,25);
 		inscription('控线',505,653,28,gold,'left');
-		if(u.required)label((z?'化浪 ':'Dodge ')+u.blocks+'/'+u.required,635,652,16,milk,'center');
+		if(u.required)label((z?'化浪 ':'Parry ')+u.blocks+'/'+u.required,635,652,16,milk,'center');
 		const safe=Math.abs(s.center-s.tension)<=s.band;
 		const hint=s.chinese ?
 			(safe ? (s.pull>0.43?'鱼在冲刺，松手':'张力适中') : s.tension<s.center ? '按住收线' : '松开卸力') :
 			(safe ? (s.pull>0.43?'Surge! Ease off':'In the green') : s.tension<s.center ? 'Hold to reel' : 'Ease off!');
 		label(hint,886,653,21,safe?mint:gold,'right');
-		meter(338,684,549,21,s.center-s.band,s.center+s.band,s.tension);
+		meter(338,684,549,21,s.center-s.band,s.center+s.band,s.tension,u.direction?sweet:0);
 		label(s.chinese?'脱钩':'SLACK',338,720,13,'#ffd8b8');
-		label(s.chinese?'按住加力，松开减力，跟住绿区':'Hold / release to stay green',611,721,16,milk,'center');
+		label(u.direction?(z?'绿区内瞄准金心化浪  +23%':'Counter on gold for +23%'):s.chinese?'按住加力，松开减力，跟住绿区':'Hold / release to stay green',611,721,16,milk,'center');
 		label(s.chinese?'断线':'SNAP',888,720,13,'#ffd8b8','right');
 		icon('fish',350,748,0.72,gold);
 		box(376,742,438,12,6,'#284859');
@@ -234,22 +239,35 @@ function controlDeck(s) {
 		return;
 	}
 	if(phase==='charge') {
-		plate(310,635,604,141);
-		title('Cast power',338,663,24);
-		inscription('蓄力',500,664,28,gold,'left');
-		label(Math.round(s.power*100)+'%',881,664,23,gold,'right');
-		const d=rods[s.rod].reach-420;
-		const target=clamp((s.aim-420)/d,0,1);
-		meter(338,701,549,18,Math.max(0,target-0.08),Math.min(1,target+0.08),s.power);
-		label(s.chinese?'指针进入绿区时松手，投向目标':'Release on green for your mark',612,748,19,milk,'center');
+		const g=s.castMark,z=s.chinese;
+		plate(310,591,614,185);
+		title('Cast power',338,623,26);
+		inscription('蓄力',510,624,28,gold,'left');
+		label((z?'大鱼率  ':'Big fish  ')+g.odds+'%',749,624,18,mint,'right');
+		label(Math.round(s.power*100)+'%',891,624,26,gold,'right');
+		meter(338,663,552,23,g.lo,g.hi,s.power);
+		star(338+g.target*552,697,7,gold);
+		const tip=g.shoal?(z?'投进鱼群可缩短 28% 等待':'Hit the shoal for 28% less wait'):(z?'落点偏离鱼群':'Outside the shoal');
+		label(tip,615,721,19,milk,'center');
+		label(z?'进入绿区时松手抛竿':'Release on green to hit your mark',615,750,17,gold,'center');
 		return;
 	}
-	plate(316,663,594,113);
+	const report=s.castMark&&['cast','wait','bite','hook'].includes(phase);
+	if(report){
+		const {lo,hi}=s.castMark,z=s.chinese;
+		plate(310,591,614,185);
+		const where=shoals[s.spot];
+		const grade=s.precise?(z?'命中鱼群':'On shoal'):z?'偏离鱼群':'Off shoal';
+		label((z?'抛竿力度  ':'Cast power  ')+Math.round(100*s.power)+'%',337,619,19,milk);
+		label((z?where.zh:where.name)+'   '+Math.round((s.float.x-300)/15)+' m',620,619,18,gold,'center');
+		label(grade,894,619,18,s.precise?mint:gold,'right');
+		meter(338,648,552,14,lo,hi,s.power);
+	}else plate(316,663,594,113);
 	const map={
 		ready:['Hold to cast','Aim with mouse or ↑ ↓   ·   Release to set distance'],
 		cast:['Casting…',shoals[s.spot]?.name],
 		wait:['Watch the float','Let it dip. Strike only when BITE appears.'],
-		bite:['Strike now!','Tap as the ring crosses gold for a perfect hook'],
+		bite:['Strike now!','Tap on the gold arc for a perfect hook   +25%'],
 		hook:['Reel it in!', 'Hold to reel   ·   Release to ease the line']
 	};
 	const zh={
@@ -448,48 +466,42 @@ function shop(s) {
 	else label(zh?'收竿后可购挂饰或配装':'Equip or buy charms between casts',640,690,18,brown,'center');
 }
 function catchCard(s) {
-	const f=s.fish,meta=leaves[f.id],page=s.book[f.id];
-	const pop=1+0.05*Math.sin(Math.min(1,s.age*3.7)*Math.PI);
-	place(640,412,0,pop);
-	plate(-284,-320,568,640,23,true);
-	box(-270,-306,540,206,12,grad(-306,-100,'#112f37','#235c55','#16635d'));
-	for(let i=0;i<24;i++) {
-		star(Math.sin(i*4.7)*235,-190+Math.cos(i*1.76)*70,2+5*Math.sin(i+s.time)**2,'#ffe193');
-	}
-	// 宽翼和长尾在摆动时也要给上方经验行和右侧印章留白。
-	const size=[1.09,1.16,0.97,1.04,1.14,0.83,0.84,1.16,1.05,1,1.16,1][f.id];
-	drawFish(f.id,(f.id===5?-102:-124)*size,-185,size,-0.025,0.10*Math.sin(s.time*4),f.form);
-	label(titles[ranks[f.id]][s.chinese?0:1]+'   ·   '+editions[f.form].title.toUpperCase()+'   ·   +'+f.xp+' XP',0,-282,16,gold,'center');
+	const f=s.fish,meta=leaves[f.id],page=s.book[f.id],z=s.chinese;
+	dayBook(s);
+	plate(24,591,904,185,18,true);
+	box(33,600,361,167,12,grad(600,767,'#102931','#16504b','#102e34'));
+	const grade=titles[ranks[f.id]][z?0:1],form=editions[f.form];
+	label(grade+'   ·   '+(z?form.name:form.title.toUpperCase())+'   ·   +'+f.xp+' XP',198,622,16,gold,'center');
+	inscription(meta.name,197,656,32,milk);
+	title(species[f.id].name,198,690,29,milk,'center');
+	line('M53 714H374','#bdaf77',1.5);
+	label(f.cm+' cm',56,739,23,milk);
+	label(f.weight.toFixed(2)+' kg',213,739,23,milk,'center');
+	coin(294,737,12);
+	label('+'+f.value,372,738,24,gold,'right');
 	const marks=[f.first?'初遇':f.longer?'新高':f.record?'日冠':'入册'];
-	if(f.form) marks.push(editions[f.form].name);
-	if(f.unlocked) marks.push('得诗');
+	if(f.form)marks.push(form.name);
+	if(f.unlocked)marks.push('得诗');
 	marks.forEach((name,i)=>{
 		const t=clamp((s.age-0.16-i*0.09)*7,0,1);
-		if(t>0) {
-			c.globalAlpha=t;
-			seal(name,229,-271+i*62,0.8+(1-t)*0.7);
-			c.globalAlpha=1;
-		}
+		if(!t)return;
+		c.globalAlpha=t;
+		seal(name,i===2?61:364,i===1?684:632,0.7+(1-t)*0.5);
+		c.globalAlpha=1;
 	});
-	inscription(meta.name+' · '+editions[f.form].name,0,-68,34);
-	title(species[f.id].name,0,-27,32,ink,'center');
-	const spot=lakes[f.area][s.chinese?'zh':'en']+' · '+(s.chinese?shoals[f.spot].zh:shoals[f.spot].name)+' · '+clockLabel(f.when);
-	label(f.levelUp?'Lv.'+level(s.xp)+'   ·   '+steps[level(s.xp)-1][s.chinese?1:2]:spot,0,7,17,f.levelUp?teal:brown,'center');
-	line('M-235 28H235 M-235 114H235','#c99e63',1.6);
-	label(f.cm+' cm',-167,59,26,ink,'center');
-	label(f.weight.toFixed(2)+' kg',-14,59,26,ink,'center');
-	coin(110,58,14);
-	label('+'+f.value,138,60,28,ink);
-	const bonus=s.chinese?'完美扬竿  ·  已含 25% 加成':'Perfect hook  ·  25% bonus included';
-	const extra=f.bonus?(s.chinese?'   ·   奖励 +':'   ·   Bonus +')+f.bonus:'';
-	label((f.perfect?bonus:(s.chinese?'连钓  ×  ':'Catch streak  ×  ')+s.streak)+extra,0,93,16,brown,'center');
-	poemLine(page,meta,0,156,317);
+	poemLine(page,meta,660,631,326);
 	const finish=s.elapsed>=DAY||s.trial?.completed||s.trial?.bait===0;
-	const resume=s.trial?(s.chinese?'抽取下一张牌':'Draw next card'):(s.chinese?'继续垂钓':'Keep fishing');
-	button('continue',f.levelUp||s.lesson?(s.chinese?'查看新知':'Discover'):finish?(s.chinese?'查看结算':'Results'):resume,-243,242,229);
-	button('journal',s.chinese?'渔获与鱼诗谱  [J]':'Journal  [J]',13,242,230,mint);
+	const resume=s.trial?(z?'抽取下一张牌':'Draw next card'):(z?'继续垂钓':'Keep fishing');
+	button('continue',f.levelUp||s.lesson?(z?'查看新知':'Discover'):finish?(z?'查看结算':'Results'):resume,416,705,234);
+	button('journal',z?'渔获与鱼诗谱  [J]':'Journal  [J]',669,705,233,mint);
+	const gain=f.perfect?(z?'完美扬竿   +25%':'Perfect hook   +25%'):(z?'连钓   ×  ':'Streak   ×  ')+s.streak;
+	const note=f.levelUp?'Lv.'+level(s.xp)+'   '+steps[level(s.xp)-1][z?1:2]:gain;
+	place(941,170,-0.05);
+	path('M-156 -24H-115L-106 -35H106L116 -24H156L143 0L156 24H116L106 35H-106L-115 24H-156L-143 0Z',ink,milk,3);
+	title(z?'鱼获入篓！':'Landed!',0,-13,26,gold,'center');
+	label(note+(f.bonus?'   +'+f.bonus:''),0,14,17,milk,'center');
 	c.restore();
-	buttons=s.age<0.32?[]:buttons.map(b=>({...b,x:b.x+640,y:b.y+412}));
+	if(s.age<0.32)buttons=[];
 }
 function summary(s) {
 	overlay('Day complete','暮归',275,127,730,546,false);

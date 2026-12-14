@@ -1,5 +1,6 @@
 import { c, use, grad, glow, path, line, oval, place, seedRandom, star, label } from './paint.js';
 import { lake, painted } from './lake.js';
+import { drawFish } from './fish.js';
 import { riverSpirit } from './portraits.js';
 import { fisher, shoreline } from './pier.js';
 import { stance } from './motion.js';
@@ -138,29 +139,70 @@ function hookedFish(s,tip) {
 	}
 }
 
+// 入篓后才取得真鱼。用嘴的位置做旋转中心，鱼线、钩和浮漂跟着同一点摆动。
+function showLanding(s,tip) {
+	const f=s.fish,t=s.age,bounce=Math.exp(-5*t);
+	const x=590+22*Math.sin(t*2.3),y=272+12*Math.sin(t*3)+170*bounce*Math.cos(t*8);
+	const scale=[1.61,1.8,1.8,1.68,1.8,1.32,1.32,1.7,1.6,1.55,1.8,1.8][f.id]*(0.91+0.15*f.size);
+	const angle=0.26+0.085*Math.sin(t*3.5)+bounce*0.4;
+	spray(811,531,s.time,1.39+0.15*bounce);
+	thread(tip,x,y,3);
+	const u=0.74;
+	floatAt(tip.x+(x-tip.x)*u+0.5,tip.y+(y-tip.y)*u+1.2,-Math.atan2(x-tip.x,y-tip.y),1.03);
+	const [dx,dy]=painted?[[6,6],[4,1],[6,12],[2,-2],[15,1],[2,9],[3,3],[4,6],[4,1],[4,0],[7,-13],[1,0]][f.id]:[0,0];
+	place(x,y,angle,scale*(1-0.47*bounce));
+	c.shadowColor='#053845a0';
+	c.shadowBlur=13;
+	c.shadowOffsetY=8;
+	drawFish(f.id,-dx,-dy,1,0,0,f.form);
+	c.restore();
+	place(x,y);
+	line('M-3 -3Q-13 20 10 6','#253038',6);
+	line('M-3 -3Q-13 20 10 6','#fff4bd',3);
+	c.restore();
+	for(let i=0;i<18;i++){
+		const a=t*0.45+i*2.4;
+		star(x+190+Math.sin(a)*263,y+62+Math.cos(a)*131,3+9*Math.cos(i+3*t)**4,i%3?'#ffef91':'#fffefa');
+	}
+}
+
+function drawShoals(s,area) {
+	for(const [i,p] of shoals.entries()){
+		const chosen=i===zone(s.aim),locked=p.x>rods[s.rod].reach;
+		const w=chosen?103:78,h=chosen?19:16;
+		if(chosen){
+			oval(p.x,p.y,76*area,46*area,'#a6fed219','#0d4656a0',5);
+			oval(p.x,p.y,76*area,46*area,null,'#beffce',2.5);
+		}
+		place(p.x,p.y-84-(area-1)*42);
+		path('M-'+w+' -'+h+'H'+w+'V'+h+'H9L0 27L-9 '+h+'H-'+w+'Z',chosen?'#123333':'#0c3349ed',chosen?'#ffe07e':'#fff9d580',2);
+		const name=s.chinese?p.zh:p.name;
+		label(locked?(s.chinese?'二级竿解锁':'Rod II required'):name+'  '+Math.round((p.x-300)/15)+' m',0,0,chosen?19:15,chosen?'#ffdb7c':'#fff4d5','center');
+		c.restore();
+	}
+}
+
 function aim(s) {
 	const x=s.phase==='charge'?castX(s):s.aim, y=castY(s,x);
 	const active=precision(s,x,y);
 	const area=has(s,'net')?1.7:1;
 	const tint=active?'#91ffae':'#ffec9b';
-	c.setLineDash([5,8]);
+	c.setLineDash([6,8]);
+	line('M324 380Q'+(0.55*x+138)+' 245 '+x+' '+y,'#07293990',5);
 	line('M324 380Q'+(0.55*x+138)+' 245 '+x+' '+y,'#fff9d3da',2.5);
 	c.setLineDash([]);
+	drawShoals(s,area);
 	oval(x,y,37*area,13*area,'#10506244','#163e55',5);
 	oval(x,y,37*area,13*area,null,tint,3);
 	oval(x,y,9,4,tint);
 	place(x,y-21+4*Math.sin(s.time*5));
 	path('M-10 -13H10L0 0Z',tint,'#133546',2);
 	c.restore();
-	const where = shoals[zone(x)];
-	const caption = (s.chinese ? where.zh : where.name) + '   ' + Math.round((x-300)/15)+' m';
-	const w = 84;
-	place(x,y+38);
-	path('M-'+w+' -15H'+(w-8)+'q8 0 8 8V7q0 8 -8 8h-'+(2*w-16)+'q-8 0 -8 -8v-14q0 -8 8 -8Z','#102d41e8');
-	label(caption,0,1,16,'#fff6d7','center');
-	c.restore();
-	if(rods[s.rod].reach<900) {
-		label(s.chinese?'深水区  ·  需二级竿':'Deep water  ·  Rod II',1030,414,16,'#fff6d9','center');
+	if(s.phase==='charge'){
+		place(x+(y>526?87:0),y>526?y-19:y+38);
+		path('M-39 -15H39V15H-39Z','#102d41ed');
+		label(Math.round((x-300)/15)+' m',0,1,17,tint,'center');
+		c.restore();
 	}
 }
 
@@ -196,6 +238,7 @@ export function render(ctx,s) {
 	const tip=fisher(s);
 	const b=s.float;
 	if(fighting) hookedFish(s,tip);
+	else if(s.phase==='catch')showLanding(s,tip);
 	else if(s.phase==='cast') {
 		// 松手一刻确定飞行起点，竿尖的回弹只改变线的弧度。
 		const {tx,ty}=stance(s.origin,painted);

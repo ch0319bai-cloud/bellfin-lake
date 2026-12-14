@@ -1,4 +1,5 @@
 import { c, box, label, grad, glow, line, path, oval, star, place } from './paint.js';
+import { backdrop } from './lake.js';
 import { seal, inscription } from './rubbing.js';
 import { level as anglerLevel, trialLv } from './journey.js';
 import { cardById, equipment, unlocked, FEE, PURSE, START_BAIT, gate, boss, GATES } from './trial.js';
@@ -133,12 +134,30 @@ function route(s,ui) {
     const tag=i===3?(z?'守关鱼':'Final duel'):(GATES[i-1]+(z?' 印':' seals'));
     label(i+'  '+heading(s,i)+'    ·    '+tag,x+166,179,18,active?gold:brown,'center');
   }
-  label((z?'余饵 ':'Bait ')+r.bait+'    ·    '+(z?'潮印 ':'Seals ')+r.score+'    ·    '+(z?'已选 ':'Cards ')+r.picks.length,640,235,21,ink,'center');
+  if(s.panel!=='draft'){
+    label((z?'余饵 ':'Bait ')+r.bait+'    ·    '+(z?'潮印 ':'Seals ')+r.score+'    ·    '+(z?'已选 ':'Cards ')+r.picks.length,640,235,21,ink,'center');
+    return;
+  }
+  ui.icon('bait',151,234,0.9,ink);
+  label((z?'余饵  ':'Bait  ')+r.bait,181,234,20,ink);
+  for(let i=0;i<Math.max(5,r.bait);i++){
+    const x=279+i*22;
+    oval(x,234,8,8,i<r.bait?'#e36d3d':'#e2cfa6',brown,1.5);
+    if(i<r.bait)oval(x-2,231,2,2,paper);
+  }
+  label((z?'潮印  ':'Seals  ')+r.score,497,234,20,ink);
+  for(let i=0;i<GATES[1];i++){
+    place(607+22*i,234,Math.PI/4);
+    box(-6,-6,12,12,1,i<r.score?'#1c8575':'#ead8ad',i===3||i===9?brown:'#c19c65',2);
+    c.restore();
+  }
+  label((z?'已选卡牌  ':'Cards held  ')+r.picks.length,1129,234,20,ink,'right');
 }
 
 function draft(s,ui) {
   const r=s.trial,z=s.chinese;
-  frame(s,ui,'Choose a blessing','三选一');
+  frame(s,ui,'Dragon Gate','龙门试炼');
+  label(z?'三选一  ·  第 '+(r.casts+1)+' 竿':'Pick one   ·   Cast '+(r.casts+1),852,96,22,gold,'right');
   route(s,ui);
   r.hand.forEach((id,j)=>{
     const item=cardById[id], [deep,mid,edge,cn,en]=palettes[item.family];
@@ -146,21 +165,38 @@ function draft(s,ui) {
     const y=275-(s.cursor===j?10:0);
     box(x,y+6,330,332,19,'#49291962');
     box(x,y,330,331,18,grad(y,y+331,deep,mid,deep),ink,3);
-    box(x+7,y+7,316,317,13,null,s.cursor===j?paper:gold,s.cursor===j?3:1.5);
+    // 三套卡面分别取景于碧潭、雪山和晚霞。水墨模式也使用对应的手绘山水。
+      c.save();
+      c.beginPath();
+      c.roundRect(x+8,y+8,314,310,12);
+      c.clip();
+      c.drawImage(backdrop([1,0,2][item.family],[1,2,0][item.family]),258,0,782,517,x+8,y+10,314,208);
+      box(x+8,y+8,314,217,0,grad(y+8,y+223,deep,deep+'b3',mid+'16',deep+'44',deep,deep));
+      box(x+8,y+214,314,109,0,grad(y+214,y+322,deep,mid,deep));
+      box(cx-91,y+15,182,32,16,deep,gold,1.4);
+      c.restore();
+      box(x+7,y+7,316,317,13,null,s.cursor===j?paper:gold,s.cursor===j?3:1.5);
     for(let i=0;i<10;i++) {
       const side=i%2?1:-1;
       star(cx+side*(75+i*6),y+60+(i*41)%99,i%4===0?6:3,edge);
     }
     label(cn+'   ·   '+en,cx,y+32,17,paper,'center');
-    emblem(item.family,cx,y+116,1.02);
+    emblem(item.family,cx,y+119,1.05);
+      for(const side of [-1,1]){
+        place(cx+side*108,y+208,0,side,1);
+        line('M-37 0H21 M-12 -6H29 M0 6H17',gold,1.5);
+        star(-36,0,6,gold);
+        c.restore();
+      }
     inscription(item.zh,cx,y+209,35,paper);
-    ui.title(item.en,cx,y+245,22,gold,'center');
-    label(z?item.tip:item.hint,cx,y+285,16,paper,'center',600);
+    ui.title(item.en,cx,y+244,24,gold,'center');
+    box(x+15,y+265,300,37,9,'#081f2bc9');
+      label(z?item.tip:item.hint,cx,y+284,16,paper,'center',600);
     box(cx-20,y+311,40,31,8,gold,ink,2);
     label(j+1,cx,y+328,18,ink,'center');
     ui.hit('pick'+j,x,y,330,342);
   });
-  const tip=!r.casts?(z?'选一张，此后每竿前再选。效果持续到本局结束。':'Pick one before every cast. Effects last for this trial.'):
+  const tip=!r.casts?(z?'每竿选一张，抛竿消耗 1 份鱼饵。饵尽仍未过关则试炼失败。':'Pick before each cast. Spend 1 bait per cast. No bait ends the trial.'):
     r.delta?(z?'上一竿 +'+r.delta+' 印':'Last catch  +'+r.delta+' seals'):
       z?'上一竿失手，鱼种仍是谜。':'It escaped. Its identity remains a mystery.';
   label(tip+(r.refunded?(z?'   ·   返饵 +1':'   ·   +1 bait recovered'):''),640,644,18,brown,'center');
