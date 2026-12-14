@@ -1,0 +1,6 @@
+*.jpg binary
+*.webp binary
+*.js text eol=lf
+*.ts text eol=lf
+*.html text eol=lf
+vendor/makefun-game.ts -text

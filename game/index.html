@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>听澜渔记 · Bellfin Lake</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; background: #102536; height: 100dvh; display: grid; place-items: center }
+    canvas { width: min(100vw, 160dvh); height: auto; display: block; touch-action: none; user-select: none }
+  </style>
+</head>
+<body>
+  <img id="lodge" src="./lodge.webp" alt="" hidden>
+  <img id="ink" src="./ink.webp" alt="" hidden>
+  <img id="landscapes" src="./landscapes.webp" alt="" hidden>
+  <img id="panda" src="./panda.webp" alt="" hidden>
+  <img id="fish" src="./fish.webp" alt="" hidden>
+  <img id="spirit" src="./spirit.webp" alt="" hidden>
+  <img id="bank" src="./bank.webp" alt="" hidden>
+  <img id="flora" src="./flora.webp" alt="" hidden>
+  <canvas id="lake" width="1280" height="800" aria-label="Bellfin Lake. Aim with the mouse or arrow keys. Hold and release Space to cast, tap on a bite and hold or ease to reel. J opens your journal and B opens the shop."></canvas>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

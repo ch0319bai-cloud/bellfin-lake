@@ -1,0 +1,9 @@
+/.local/
+/out/
+/out-repeat/
+/Bellfin-Lake*.zip
+/Bellfin-Preview/
+wallet.json
+transcripts*.tar.gz
+.makefun/credentials
+pending-connect.json
